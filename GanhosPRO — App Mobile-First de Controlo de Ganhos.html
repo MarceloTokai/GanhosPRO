@@ -1,0 +1,2069 @@
+<!DOCTYPE html>
+<html lang="pt-PT" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#059669">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>GanhosPRO — Controlo Pessoal de Ganhos</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Ajustes nativos Mobile / PWA */
+        * {
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            overscroll-behavior-y: none;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        .pb-safe {
+            padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+        }
+        .bottom-nav-safe {
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        /* Animação Bottom Sheet no Telemóvel / Modal no Desktop */
+        @keyframes sheetSlideUp {
+            from { transform: translateY(100%); opacity: 0.5; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        @keyframes modalFadeScale {
+            from { transform: scale(0.95); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+        .sheet-animate {
+            animation: sheetSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @media (min-width: 640px) {
+            .sheet-animate {
+                animation: modalFadeScale 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            }
+        }
+        /* Esconder scrollbar horizontal em filtros */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-colors duration-200 selection:bg-emerald-500 selection:text-white">
+
+    <!-- ===================================================================== -->
+    <!-- ECRÃ DE BLOQUEIO POR PIN (PRIVACIDADE NO TELEMÓVEL)                   -->
+    <!-- ===================================================================== -->
+    <div id="pin-lock-screen" class="fixed inset-0 z-[100] hidden flex-col items-center justify-between bg-slate-950 text-white p-6 select-none">
+        <div class="mt-10 text-center">
+            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center mx-auto mb-4 shadow-lg shadow-emerald-500/30">
+                <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+            </div>
+            <h2 class="text-xl font-bold tracking-tight">Ganhos<span class="text-emerald-400">PRO</span></h2>
+            <p id="pin-prompt-text" class="text-sm text-slate-400 mt-1">Introduza o seu PIN de 4 dígitos</p>
+        </div>
+
+        <!-- Indicadores do PIN -->
+        <div class="flex items-center gap-4 my-6" id="pin-dots">
+            <span class="w-4 h-4 rounded-full border-2 border-slate-600 transition-all"></span>
+            <span class="w-4 h-4 rounded-full border-2 border-slate-600 transition-all"></span>
+            <span class="w-4 h-4 rounded-full border-2 border-slate-600 transition-all"></span>
+            <span class="w-4 h-4 rounded-full border-2 border-slate-600 transition-all"></span>
+        </div>
+
+        <!-- Teclado Numérico Tátil -->
+        <div class="grid grid-cols-3 gap-4 max-w-xs w-full mb-8">
+            <button type="button" onclick="enterPinDigit('1')" class="h-16 rounded-2xl bg-slate-900 hover:bg-slate-800 active:bg-emerald-600 text-2xl font-semibold transition-colors">1</button>
+            <button type="button" onclick="enterPinDigit('2')" class="h-16 rounded-2xl bg-slate-900 hover:bg-slate-800 active:bg-emerald-600 text-2xl font-semibold transition-colors">2</button>
+            <button type="button" onclick="enterPinDigit('3')" class="h-16 rounded-2xl bg-slate-900 hover:bg-slate-800 active:bg-emerald-600 text-2xl font-semibold transition-colors">3</button>
+            <button type="button" onclick="enterPinDigit('4')" class="h-16 rounded-2xl bg-slate-900 hover:bg-slate-800 active:bg-emerald-600 text-2xl font-semibold transition-colors">4</button>
+            <button type="button" onclick="enterPinDigit('5')" class="h-16 rounded-2xl bg-slate-900 hover:bg-slate-800 active:bg-emerald-600 text-2xl font-semibold transition-colors">5</button>
+            <button type="button" onclick="enterPinDigit('6')" class="h-16 rounded-2xl bg-slate-900 hover:bg-slate-800 active:bg-emerald-600 text-2xl font-semibold transition-colors">6</button>
+            <button type="button" onclick="enterPinDigit('7')" class="h-16 rounded-2xl bg-slate-900 hover:bg-slate-800 active:bg-emerald-600 text-2xl font-semibold transition-colors">7</button>
+            <button type="button" onclick="enterPinDigit('8')" class="h-16 rounded-2xl bg-slate-900 hover:bg-slate-800 active:bg-emerald-600 text-2xl font-semibold transition-colors">8</button>
+            <button type="button" onclick="enterPinDigit('9')" class="h-16 rounded-2xl bg-slate-900 hover:bg-slate-800 active:bg-emerald-600 text-2xl font-semibold transition-colors">9</button>
+            <button type="button" id="pin-cancel-setup" onclick="cancelPinSetup()" class="h-16 rounded-2xl text-xs font-semibold text-slate-400 hover:text-white uppercase tracking-wider hidden">Cancelar</button>
+            <div id="pin-spacer"></div>
+            <button type="button" onclick="enterPinDigit('0')" class="h-16 rounded-2xl bg-slate-900 hover:bg-slate-800 active:bg-emerald-600 text-2xl font-semibold transition-colors">0</button>
+            <button type="button" onclick="backspacePinDigit()" class="h-16 rounded-2xl bg-slate-900/60 hover:bg-slate-800 flex items-center justify-center text-slate-300 transition-colors" aria-label="Apagar">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2M3 12l6.414 6.414a2 2 0 001.414.586H19a2 2 0 002-2V7a2 2 0 00-2-2h-8.172a2 2 0 00-1.414.586L3 12z"/></svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- NOTIFICAÇÕES TOAST                                                    -->
+    <!-- ===================================================================== -->
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[90] flex flex-col items-center gap-2 w-full max-w-sm px-4 pointer-events-none"></div>
+
+    <!-- ===================================================================== -->
+    <!-- LAYOUT PRINCIPAL: SIDEBAR (DESKTOP) + ÁREA DE CONTEÚDO                -->
+    <!-- ===================================================================== -->
+    <div class="min-h-screen flex flex-col lg:flex-row">
+
+        <!-- Sidebar Desktop (Visível em lg+) -->
+        <aside class="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 z-30">
+            <div class="p-6 flex items-center gap-3 border-b border-slate-100 dark:border-slate-800">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-md shadow-emerald-500/20">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </div>
+                <div>
+                    <span class="font-extrabold text-lg tracking-tight">Ganhos<span class="text-emerald-600 dark:text-emerald-400">PRO</span></span>
+                    <span class="block text-[11px] text-slate-400 font-medium">Gestão Pessoal • EUR (€)</span>
+                </div>
+            </div>
+
+            <div class="p-4">
+                <button type="button" onclick="openEntryModal()" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-semibold text-sm shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2 transition-all">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+                    <span>Novo Ganho</span>
+                </button>
+            </div>
+
+            <nav class="flex-1 px-3 space-y-1">
+                <button type="button" onclick="switchTab('dashboard')" data-nav="dashboard" class="nav-btn-desktop w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                    <span>Início</span>
+                </button>
+                <button type="button" onclick="switchTab('records')" data-nav="records" class="nav-btn-desktop w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
+                    <span>Registos</span>
+                </button>
+                <button type="button" onclick="switchTab('analytics')" data-nav="analytics" class="nav-btn-desktop w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                    <span>Análises</span>
+                </button>
+                <button type="button" onclick="switchTab('settings')" data-nav="settings" class="nav-btn-desktop w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    <span>Definições & Metas</span>
+                </button>
+            </nav>
+
+            <div class="p-4 border-t border-slate-100 dark:border-slate-800 space-y-2">
+                <button type="button" onclick="openTaxModal()" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200/70 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 transition-colors">
+                    <span>Simulador Reserva Fiscal</span>
+                    <span class="text-emerald-600 dark:text-emerald-400 font-bold" id="sidebar-tax-rate">25%</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Área Principal (Mobile + Desktop) -->
+        <div class="flex-1 lg:pl-64 flex flex-col min-h-screen">
+
+            <!-- Header Superior Compacto (App Bar) -->
+            <header class="sticky top-0 z-20 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200/70 dark:border-slate-800">
+                <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
+                    <!-- Identidade Mobile -->
+                    <div class="flex items-center gap-2.5 lg:hidden">
+                        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-sm">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        </div>
+                        <span class="font-extrabold text-base tracking-tight">Ganhos<span class="text-emerald-600 dark:text-emerald-400">PRO</span></span>
+                    </div>
+
+                    <!-- Seletor de Mês Centralizado / Fluido -->
+                    <div class="flex items-center bg-slate-100 dark:bg-slate-800 rounded-xl p-1 mx-auto lg:mx-0">
+                        <button type="button" onclick="changeMonth(-1)" class="p-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors" aria-label="Mês anterior">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/></svg>
+                        </button>
+                        <button type="button" onclick="jumpToCurrentMonth()" id="header-month-label" class="px-3 py-1 text-xs sm:text-sm font-bold text-slate-800 dark:text-white min-w-[125px] text-center capitalize" title="Voltar ao mês atual">
+                            Dezembro 2026
+                        </button>
+                        <button type="button" onclick="changeMonth(1)" class="p-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors" aria-label="Mês seguinte">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+                        </button>
+                    </div>
+
+                    <!-- Ações Rápidas no Topo -->
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="togglePrivacyBlur()" id="privacy-eye-btn" title="Ocultar/Mostrar valores"
+                            class="p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                            <svg id="eye-open-icon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                            <svg id="eye-closed-icon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/></svg>
+                        </button>
+                        <button type="button" onclick="toggleTheme()" title="Alternar Tema"
+                            class="p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                            <svg class="w-5 h-5 hidden dark:block text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                            <svg class="w-5 h-5 block dark:hidden text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- =============================================================== -->
+            <!-- SEPARADOR 1: INÍCIO (DASHBOARD MOBILE-FIRST)                    -->
+            <!-- =============================================================== -->
+            <main id="tab-dashboard" class="tab-view flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 pt-5 pb-safe lg:pb-10 space-y-5">
+
+                <!-- Banner de Ganhos Recorrentes Pendentes de Lançamento -->
+                <div id="recurring-banner" class="hidden bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800/70 rounded-2xl p-4 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-bold text-indigo-950 dark:text-indigo-200">Ganhos recorrentes disponíveis</h4>
+                            <p id="recurring-banner-text" class="text-xs text-indigo-700 dark:text-indigo-300">Existem entradas habituais por lançar neste mês.</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="openRecurringModal()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0 shadow-sm transition-colors">
+                        Rever
+                    </button>
+                </div>
+
+                <!-- Cartão Hero: Saldo Recebido + Pendente + Meta -->
+                <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 dark:from-slate-900 dark:via-slate-900 dark:to-emerald-950/80 text-white rounded-3xl p-6 shadow-xl border border-slate-800 relative overflow-hidden">
+                    <div class="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-emerald-500/10 blur-2xl pointer-events-none"></div>
+                    
+                    <div class="flex items-start justify-between gap-4">
+                        <div>
+                            <span class="text-xs font-semibold uppercase tracking-wider text-emerald-300/90">Total Recebido no Mês</span>
+                            <div id="hero-received" class="sensitive-val text-3xl sm:text-4xl font-extrabold tracking-tight mt-1">0,00 €</div>
+                            <div class="flex items-center gap-2 mt-2">
+                                <span id="hero-diff-badge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">+0%</span>
+                                <span id="hero-diff-label" class="text-xs text-slate-300">vs. mês anterior</span>
+                            </div>
+                        </div>
+
+                        <!-- Atalho Simulador Fiscal -->
+                        <button type="button" onclick="openTaxModal()" class="flex flex-col items-end bg-white/10 hover:bg-white/15 backdrop-blur-sm px-3 py-2 rounded-2xl border border-white/10 transition-colors text-right">
+                            <span class="text-[10px] uppercase tracking-wider text-slate-300 font-semibold">Reserva Fiscal</span>
+                            <span id="hero-tax-reserve" class="sensitive-val text-sm font-bold text-amber-300 mt-0.5">0,00 €</span>
+                        </button>
+                    </div>
+
+                    <!-- Sub-cartões: Pendente & Previsto -->
+                    <div class="grid grid-cols-2 gap-3 mt-5 pt-5 border-t border-white/10">
+                        <div class="bg-white/5 rounded-2xl p-3">
+                            <div class="flex items-center gap-1.5 text-xs text-amber-300 font-medium">
+                                <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                                <span>A Receber (Pendente)</span>
+                            </div>
+                            <div id="hero-pending" class="sensitive-val text-lg font-bold mt-1">0,00 €</div>
+                        </div>
+                        <div class="bg-white/5 rounded-2xl p-3">
+                            <div class="text-xs text-slate-300 font-medium">Total Previsto</div>
+                            <div id="hero-projected" class="sensitive-val text-lg font-bold text-emerald-300 mt-1">0,00 €</div>
+                        </div>
+                    </div>
+
+                    <!-- Barra de Meta Mensal Integrada -->
+                    <div class="mt-5 pt-4 border-t border-white/10">
+                        <div class="flex items-center justify-between text-xs mb-2">
+                            <button type="button" onclick="openGoalModal()" class="inline-flex items-center gap-1.5 font-semibold text-slate-200 hover:text-white">
+                                <span>Meta: <strong id="hero-goal-val" class="sensitive-val">2.500,00 €</strong></span>
+                                <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                            </button>
+                            <span id="hero-goal-pct" class="font-extrabold text-emerald-400">0%</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                            <div id="hero-goal-bar" class="h-full bg-gradient-to-r from-emerald-400 to-teal-300 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                        <p id="hero-goal-hint" class="text-[11px] text-slate-400 mt-1.5">Faltam 2.500,00 € para atingir o objetivo</p>
+                    </div>
+                </div>
+
+                <!-- Atalhos Rápidos (Pills horizontais no telemóvel) -->
+                <div class="flex items-center gap-2.5 overflow-x-auto no-scrollbar py-1">
+                    <button type="button" onclick="openEntryModal()" class="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-emerald-600 text-white text-xs font-bold shadow-sm">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+                        <span>Registar Ganho</span>
+                    </button>
+                    <button type="button" onclick="openGoalModal()" class="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                        <span>🎯 Definir Meta</span>
+                    </button>
+                    <button type="button" onclick="openTaxModal()" class="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                        <span>🧮 Reserva IRS/SS</span>
+                    </button>
+                    <button type="button" onclick="exportToCSV()" class="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                        <span>📥 Exportar CSV</span>
+                    </button>
+                </div>
+
+                <!-- Mini Gráfico + Últimas Entradas -->
+                <div class="grid grid-cols-1 lg:grid-cols-5 gap-5">
+                    <!-- Últimos Registos do Mês -->
+                    <div class="lg:col-span-3 bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <h3 class="text-base font-bold">Entradas Recentes</h3>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">Toque num registo para gerir</p>
+                            </div>
+                            <button type="button" onclick="switchTab('records')" class="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline">
+                                Ver tudo →
+                            </button>
+                        </div>
+                        <div id="dashboard-recent-list" class="space-y-2.5">
+                            <!-- Preenchido via JS -->
+                        </div>
+                    </div>
+
+                    <!-- Gráfico Rápido de Evolução -->
+                    <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col">
+                        <div class="flex items-center justify-between mb-3">
+                            <div>
+                                <h3 class="text-base font-bold">Tendência (6 Meses)</h3>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">Recebido vs. Pendente</p>
+                            </div>
+                            <button type="button" onclick="switchTab('analytics')" class="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline">
+                                Detalhes
+                            </button>
+                        </div>
+                        <div class="relative flex-1 min-h-[200px]">
+                            <canvas id="miniEvolutionChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </main>
+
+            <!-- =============================================================== -->
+            <!-- SEPARADOR 2: REGISTOS (HISTÓRICO COMPLETO E FILTROS)            -->
+            <!-- =============================================================== -->
+            <main id="tab-records" class="tab-view hidden flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 pt-5 pb-safe lg:pb-10 space-y-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-xl font-extrabold tracking-tight">Histórico de Ganhos</h2>
+                        <p id="records-count-label" class="text-xs text-slate-500 dark:text-slate-400">0 registos encontrados</p>
+                    </div>
+                    <label class="inline-flex items-center gap-2 text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3 py-2 rounded-xl cursor-pointer">
+                        <input type="checkbox" id="filter-all-months" class="rounded text-emerald-600 focus:ring-emerald-500">
+                        <span>Todo o histórico</span>
+                    </label>
+                </div>
+
+                <!-- Barra de Pesquisa -->
+                <div class="relative">
+                    <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    <input type="search" id="search-input" placeholder="Pesquisar cliente, fonte, categoria ou nota..."
+                        class="w-full pl-10 pr-4 py-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                </div>
+
+                <!-- Filtros Rápidos em Pills (Estado & Categoria) -->
+                <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+                    <select id="filter-status-select" class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-semibold outline-none focus:ring-2 focus:ring-emerald-500">
+                        <option value="Todos">Estado: Todos</option>
+                        <option value="Recebido">✅ Recebidos</option>
+                        <option value="Pendente">⏳ Pendentes</option>
+                        <option value="Recorrente">🔁 Recorrentes</option>
+                    </select>
+
+                    <select id="filter-category-select" class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-semibold outline-none focus:ring-2 focus:ring-emerald-500">
+                        <option value="Todas">Categoria: Todas</option>
+                    </select>
+                </div>
+
+                <!-- Lista de Cartões (Mobile-First) -->
+                <div id="full-records-list" class="space-y-2.5">
+                    <!-- Preenchido via JS -->
+                </div>
+            </main>
+
+            <!-- =============================================================== -->
+            <!-- SEPARADOR 3: ANÁLISES E RELATÓRIOS                              -->
+            <!-- =============================================================== -->
+            <main id="tab-analytics" class="tab-view hidden flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 pt-5 pb-safe lg:pb-10 space-y-5">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-xl font-extrabold tracking-tight">Análises & Métricas</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Desempenho financeiro e fontes de rendimento</p>
+                    </div>
+                    <select id="analytics-range-select" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold outline-none">
+                        <option value="6">Últimos 6 meses</option>
+                        <option value="12">Últimos 12 meses</option>
+                    </select>
+                </div>
+
+                <!-- Indicadores Médios -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800">
+                        <span class="text-[11px] font-semibold uppercase text-slate-400">Média Mensal</span>
+                        <div id="stat-monthly-avg" class="sensitive-val text-lg sm:text-xl font-extrabold mt-1 text-emerald-600 dark:text-emerald-400">0,00 €</div>
+                    </div>
+                    <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800">
+                        <span class="text-[11px] font-semibold uppercase text-slate-400">Projeção Anual</span>
+                        <div id="stat-annual-proj" class="sensitive-val text-lg sm:text-xl font-extrabold mt-1">0,00 €</div>
+                    </div>
+                    <div class="col-span-2 sm:col-span-1 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800">
+                        <span class="text-[11px] font-semibold uppercase text-slate-400">Melhor Mês</span>
+                        <div id="stat-best-month" class="sensitive-val text-lg sm:text-xl font-extrabold mt-1">—</div>
+                    </div>
+                </div>
+
+                <!-- Gráfico Principal de Evolução -->
+                <div class="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                    <h3 class="text-base font-bold mb-1">Evolução Mensal de Receitas</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Valores recebidos e pendentes por mês</p>
+                    <div class="relative h-64">
+                        <canvas id="fullEvolutionChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Distribuição por Categoria + Ranking de Fontes -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div class="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                        <h3 class="text-base font-bold mb-1">Por Categoria (Mês)</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Peso de cada categoria no período</p>
+                        <div class="relative h-56 flex items-center justify-center">
+                            <canvas id="categoryDoughnutChart"></canvas>
+                            <div id="cat-chart-empty" class="hidden text-xs text-slate-400">Sem registos neste mês</div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                        <h3 class="text-base font-bold mb-1">Principais Fontes / Clientes</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Top geradores de rendimento no período</p>
+                        <div id="top-sources-list" class="space-y-3">
+                            <!-- Preenchido via JS -->
+                        </div>
+                    </div>
+                </div>
+            </main>
+
+            <!-- =============================================================== -->
+            <!-- SEPARADOR 4: DEFINIÇÕES, METAS E SEGURANÇA                      -->
+            <!-- =============================================================== -->
+            <main id="tab-settings" class="tab-view hidden flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 pt-5 pb-safe lg:pb-10 space-y-5">
+                <div>
+                    <h2 class="text-xl font-extrabold tracking-tight">Definições & Ferramentas</h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Personalize metas, categorias, segurança e cópias de segurança</p>
+                </div>
+
+                <!-- Bloco 1: Metas e Fiscalidade -->
+                <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
+                    <button type="button" onclick="openGoalModal()" class="w-full p-4 sm:p-5 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors text-left">
+                        <div class="flex items-center gap-3.5">
+                            <span class="w-10 h-10 rounded-2xl bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-lg">🎯</span>
+                            <div>
+                                <div class="text-sm font-bold">Meta Mensal de Ganhos</div>
+                                <div class="text-xs text-slate-500 dark:text-slate-400">Objetivo atual: <span id="settings-goal-display" class="font-semibold text-slate-700 dark:text-slate-200">2.500,00 €</span></div>
+                            </div>
+                        </div>
+                        <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                    </button>
+
+                    <button type="button" onclick="openTaxModal()" class="w-full p-4 sm:p-5 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors text-left">
+                        <div class="flex items-center gap-3.5">
+                            <span class="w-10 h-10 rounded-2xl bg-amber-50 dark:bg-amber-950 text-amber-600 dark:text-amber-400 flex items-center justify-center text-lg">🧮</span>
+                            <div>
+                                <div class="text-sm font-bold">Simulador de Reserva Fiscal (IRS / SS)</div>
+                                <div class="text-xs text-slate-500 dark:text-slate-400">Percentagem configurada: <span id="settings-tax-display" class="font-semibold text-slate-700 dark:text-slate-200">25%</span></div>
+                            </div>
+                        </div>
+                        <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                    </button>
+
+                    <button type="button" onclick="openCategoriesModal()" class="w-full p-4 sm:p-5 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors text-left">
+                        <div class="flex items-center gap-3.5">
+                            <span class="w-10 h-10 rounded-2xl bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400 flex items-center justify-center text-lg">🏷️</span>
+                            <div>
+                                <div class="text-sm font-bold">Gerir Categorias</div>
+                                <div class="text-xs text-slate-500 dark:text-slate-400">Adicionar ou personalizar categorias de rendimento</div>
+                            </div>
+                        </div>
+                        <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                    </button>
+                </div>
+
+                <!-- Bloco 2: Privacidade e Aparência -->
+                <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
+                    <div class="p-4 sm:p-5 flex items-center justify-between">
+                        <div class="flex items-center gap-3.5">
+                            <span class="w-10 h-10 rounded-2xl bg-purple-50 dark:bg-purple-950 text-purple-600 dark:text-purple-400 flex items-center justify-center text-lg">🔐</span>
+                            <div>
+                                <div class="text-sm font-bold">Bloqueio por PIN (4 dígitos)</div>
+                                <div class="text-xs text-slate-500 dark:text-slate-400" id="pin-status-label">Desativado</div>
+                            </div>
+                        </div>
+                        <button type="button" onclick="togglePinProtection()" id="pin-toggle-btn" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-white hover:bg-emerald-600 hover:text-white transition-colors">
+                            Ativar PIN
+                        </button>
+                    </div>
+
+                    <div class="p-4 sm:p-5 flex items-center justify-between">
+                        <div class="flex items-center gap-3.5">
+                            <span class="w-10 h-10 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg">🌓</span>
+                            <div>
+                                <div class="text-sm font-bold">Modo Escuro</div>
+                                <div class="text-xs text-slate-500 dark:text-slate-400">Alternar aparência clara ou escura</div>
+                            </div>
+                        </div>
+                        <button type="button" onclick="toggleTheme()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-white">
+                            Alternar
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Bloco 3: Exportação, Backup e Dados -->
+                <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
+                    <button type="button" onclick="exportToCSV()" class="w-full p-4 sm:p-5 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors text-left">
+                        <div class="flex items-center gap-3.5">
+                            <span class="w-10 h-10 rounded-2xl bg-emerald-50 dark:bg-emerald-950 text-emerald-600 flex items-center justify-center text-lg">📊</span>
+                            <div>
+                                <div class="text-sm font-bold">Exportar Relatório CSV (Excel)</div>
+                                <div class="text-xs text-slate-500 dark:text-slate-400">Descarregar registos formatados em PT-PT</div>
+                            </div>
+                        </div>
+                        <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                    </button>
+
+                    <button type="button" onclick="exportBackupJSON()" class="w-full p-4 sm:p-5 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors text-left">
+                        <div class="flex items-center gap-3.5">
+                            <span class="w-10 h-10 rounded-2xl bg-sky-50 dark:bg-sky-950 text-sky-600 flex items-center justify-center text-lg">💾</span>
+                            <div>
+                                <div class="text-sm font-bold">Guardar Cópia de Segurança (JSON)</div>
+                                <div class="text-xs text-slate-500 dark:text-slate-400">Backup completo de registos, metas e categorias</div>
+                            </div>
+                        </div>
+                        <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                    </button>
+
+                    <label class="w-full p-4 sm:p-5 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors text-left cursor-pointer">
+                        <div class="flex items-center gap-3.5">
+                            <span class="w-10 h-10 rounded-2xl bg-indigo-50 dark:bg-indigo-950 text-indigo-600 flex items-center justify-center text-lg">📂</span>
+                            <div>
+                                <div class="text-sm font-bold">Restaurar Cópia de Segurança</div>
+                                <div class="text-xs text-slate-500 dark:text-slate-400">Importar ficheiro .json guardado anteriormente</div>
+                            </div>
+                        </div>
+                        <input type="file" id="import-json-input" accept=".json" class="hidden" onchange="importBackupJSON(event)">
+                        <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                    </label>
+
+                    <div class="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 bg-slate-50/50 dark:bg-slate-800/30">
+                        <button type="button" onclick="resetDemoData()" class="text-xs font-bold text-slate-600 dark:text-slate-300 hover:underline">
+                            Repor dados de demonstração
+                        </button>
+                        <button type="button" onclick="clearAllData()" class="text-xs font-bold text-rose-600 dark:text-rose-400 hover:underline">
+                            Apagar todos os dados (começar do zero)
+                        </button>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- BARRA DE NAVEGAÇÃO INFERIOR (MOBILE BOTTOM TAB BAR)                   -->
+    <!-- ===================================================================== -->
+    <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-lg border-t border-slate-200/80 dark:border-slate-800 bottom-nav-safe">
+        <div class="grid grid-cols-5 items-center h-16 max-w-lg mx-auto px-2">
+            <button type="button" onclick="switchTab('dashboard')" data-nav="dashboard" class="nav-btn-mobile flex flex-col items-center justify-center gap-1 py-1 text-emerald-600 dark:text-emerald-400">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                <span class="text-[10px] font-bold">Início</span>
+            </button>
+
+            <button type="button" onclick="switchTab('records')" data-nav="records" class="nav-btn-mobile flex flex-col items-center justify-center gap-1 py-1 text-slate-400 dark:text-slate-500">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                <span class="text-[10px] font-bold">Registos</span>
+            </button>
+
+            <!-- Botão Central Destacado (+ Novo Ganho) -->
+            <div class="flex items-center justify-center -mt-5">
+                <button type="button" onclick="openEntryModal()" aria-label="Novo Ganho"
+                    class="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-600/35 flex items-center justify-center active:scale-95 transition-transform border-4 border-slate-50 dark:border-slate-950">
+                    <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+                </button>
+            </div>
+
+            <button type="button" onclick="switchTab('analytics')" data-nav="analytics" class="nav-btn-mobile flex flex-col items-center justify-center gap-1 py-1 text-slate-400 dark:text-slate-500">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                <span class="text-[10px] font-bold">Análises</span>
+            </button>
+
+            <button type="button" onclick="switchTab('settings')" data-nav="settings" class="nav-btn-mobile flex flex-col items-center justify-center gap-1 py-1 text-slate-400 dark:text-slate-500">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                <span class="text-[10px] font-bold">Mais</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ===================================================================== -->
+    <!-- JANELA MODAL 1: REGISTO / EDIÇÃO RÁPIDA (BOTTOM SHEET MOBILE)         -->
+    <!-- ===================================================================== -->
+    <div id="entry-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm">
+        <div class="sheet-animate bg-white dark:bg-slate-900 w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl border-t sm:border border-slate-200 dark:border-slate-800 max-h-[92vh] overflow-y-auto">
+            <!-- Pega visual mobile -->
+            <div class="w-10 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full mx-auto mb-4 sm:hidden"></div>
+
+            <div class="flex items-center justify-between mb-5">
+                <h3 id="entry-modal-title" class="text-lg font-extrabold">Novo Ganho</h3>
+                <button type="button" onclick="closeModal('entry-modal')" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-white">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <form id="entry-form" class="space-y-4">
+                <input type="hidden" id="entry-id">
+
+                <!-- Valor em Destaque -->
+                <div class="bg-slate-50 dark:bg-slate-800/70 p-4 rounded-2xl border border-slate-200 dark:border-slate-700">
+                    <label for="entry-amount" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Valor do Ganho (€)</label>
+                    <div class="flex items-center gap-2">
+                        <input type="number" id="entry-amount" inputmode="decimal" step="0.01" min="0.01" required placeholder="0,00"
+                            class="w-full bg-transparent text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 outline-none placeholder:text-slate-300 dark:placeholder:text-slate-600">
+                        <span class="text-2xl font-bold text-slate-400">€</span>
+                    </div>
+                </div>
+
+                <!-- Seleção Rápida de Categoria com Ícones -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-2">Categoria</label>
+                    <div id="category-pills-grid" class="grid grid-cols-3 gap-2">
+                        <!-- Gerado via JS -->
+                    </div>
+                    <input type="hidden" id="entry-category" required>
+                </div>
+
+                <!-- Fonte / Cliente -->
+                <div>
+                    <label for="entry-source" class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1.5">Fonte / Cliente *</label>
+                    <input type="text" id="entry-source" list="recent-sources-datalist" required placeholder="Ex.: Empresa, Cliente, Loja..."
+                        class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-sm font-medium outline-none focus:ring-2 focus:ring-emerald-500">
+                    <datalist id="recent-sources-datalist"></datalist>
+                </div>
+
+                <!-- Data e Estado -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="entry-date" class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1.5">Data *</label>
+                        <input type="date" id="entry-date" required
+                            class="w-full px-3.5 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-sm font-medium outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div>
+                        <label for="entry-status" class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1.5">Estado</label>
+                        <select id="entry-status" class="w-full px-3.5 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-sm font-semibold outline-none focus:ring-2 focus:ring-emerald-500">
+                            <option value="Recebido">✅ Recebido</option>
+                            <option value="Pendente">⏳ Pendente</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Opção Recorrente Mensal -->
+                <label class="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 cursor-pointer">
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-base">🔁</span>
+                        <div>
+                            <div class="text-xs font-bold">Ganho Recorrente Mensal</div>
+                            <div class="text-[11px] text-slate-400">Sugerir lançamento automático nos próximos meses</div>
+                        </div>
+                    </div>
+                    <input type="checkbox" id="entry-recurring" class="w-5 h-5 rounded text-emerald-600 focus:ring-emerald-500">
+                </label>
+
+                <!-- Notas -->
+                <div>
+                    <label for="entry-notes" class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1.5">Notas / Fatura (opcional)</label>
+                    <input type="text" id="entry-notes" placeholder="Ex.: Fatura #2026/14, transferência MB..."
+                        class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+
+                <div class="pt-2 flex gap-3">
+                    <button type="button" onclick="closeModal('entry-modal')" class="flex-1 py-3.5 rounded-2xl font-bold text-sm bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="flex-[2] py-3.5 rounded-2xl font-bold text-sm bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-600/25">
+                        Guardar Ganho
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- JANELA MODAL 2: DETALHES E AÇÕES RÁPIDAS DO REGISTO                   -->
+    <!-- ===================================================================== -->
+    <div id="detail-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm">
+        <div class="sheet-animate bg-white dark:bg-slate-900 w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl border-t sm:border border-slate-200 dark:border-slate-800">
+            <div class="w-10 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full mx-auto mb-4 sm:hidden"></div>
+            
+            <div class="flex items-start justify-between gap-3 mb-4">
+                <div class="flex items-center gap-3">
+                    <div id="detail-icon" class="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-950 flex items-center justify-center text-2xl">💼</div>
+                    <div>
+                        <h3 id="detail-source" class="text-lg font-extrabold leading-tight">Cliente</h3>
+                        <span id="detail-category-date" class="text-xs text-slate-500 dark:text-slate-400">Categoria • Data</span>
+                    </div>
+                </div>
+                <button type="button" onclick="closeModal('detail-modal')" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <div class="bg-slate-50 dark:bg-slate-800/70 rounded-2xl p-4 mb-4 flex items-center justify-between">
+                <div>
+                    <span class="text-[11px] uppercase font-bold text-slate-400">Valor</span>
+                    <div id="detail-amount" class="text-2xl font-extrabold text-slate-900 dark:text-white">0,00 €</div>
+                </div>
+                <div id="detail-status-badge"></div>
+            </div>
+
+            <div id="detail-notes-box" class="hidden mb-5 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300">
+                <span class="font-bold block text-slate-400 mb-0.5">Notas:</span>
+                <p id="detail-notes"></p>
+            </div>
+
+            <!-- Botões de Ação Tátil -->
+            <div class="space-y-2.5">
+                <button type="button" id="detail-mark-received-btn" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md shadow-emerald-600/20">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                    <span>Marcar como Recebido</span>
+                </button>
+
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" id="detail-edit-btn" class="py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold flex flex-col items-center gap-1">
+                        <span>✏️</span>
+                        <span>Editar</span>
+                    </button>
+                    <button type="button" id="detail-duplicate-btn" class="py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold flex flex-col items-center gap-1">
+                        <span>📋</span>
+                        <span>Duplicar</span>
+                    </button>
+                    <button type="button" id="detail-delete-btn" class="py-3 rounded-2xl bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 text-rose-600 dark:text-rose-400 text-xs font-bold flex flex-col items-center gap-1">
+                        <span>🗑️</span>
+                        <span>Eliminar</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- JANELA MODAL 3: META MENSAL                                           -->
+    <!-- ===================================================================== -->
+    <div id="goal-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm">
+        <div class="sheet-animate bg-white dark:bg-slate-900 w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl border-t sm:border border-slate-200 dark:border-slate-800">
+            <div class="w-10 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full mx-auto mb-4 sm:hidden"></div>
+            <h3 class="text-lg font-extrabold">Meta Mensal</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 mb-4">Objetivo de ganhos recebidos para <strong id="goal-modal-month"></strong></p>
+
+            <form id="goal-form" class="space-y-4">
+                <div class="bg-slate-50 dark:bg-slate-800 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 flex items-center">
+                    <input type="number" id="goal-amount-input" inputmode="decimal" step="10" min="1" required
+                        class="w-full bg-transparent text-2xl font-extrabold outline-none">
+                    <span class="text-xl font-bold text-slate-400">€</span>
+                </div>
+
+                <div class="flex gap-2">
+                    <button type="button" onclick="setQuickGoal(1500)" class="flex-1 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">1.500 €</button>
+                    <button type="button" onclick="setQuickGoal(2500)" class="flex-1 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">2.500 €</button>
+                    <button type="button" onclick="setQuickGoal(4000)" class="flex-1 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">4.000 €</button>
+                </div>
+
+                <div class="flex gap-2 pt-2">
+                    <button type="button" onclick="closeModal('goal-modal')" class="flex-1 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Cancelar</button>
+                    <button type="submit" class="flex-1 py-3 rounded-2xl bg-emerald-600 text-white text-xs font-bold">Guardar Meta</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- JANELA MODAL 4: SIMULADOR DE RESERVA FISCAL (IRS / SEG. SOCIAL)       -->
+    <!-- ===================================================================== -->
+    <div id="tax-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm">
+        <div class="sheet-animate bg-white dark:bg-slate-900 w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl border-t sm:border border-slate-200 dark:border-slate-800">
+            <div class="w-10 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full mx-auto mb-4 sm:hidden"></div>
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-lg font-extrabold">Reserva Fiscal Estimada</h3>
+                <button type="button" onclick="closeModal('tax-modal')" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500">✕</button>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-5">Calcule quanto deve pôr de lado dos seus ganhos recebidos este mês para impostos (IRS / Segurança Social / IVA).</p>
+
+            <div class="space-y-4">
+                <div>
+                    <div class="flex justify-between text-xs font-bold mb-2">
+                        <span>Taxa de Reserva:</span>
+                        <span id="tax-slider-label" class="text-emerald-600 dark:text-emerald-400 text-sm">25%</span>
+                    </div>
+                    <input type="range" id="tax-rate-slider" min="0" max="50" step="1" value="25" class="w-full accent-emerald-600">
+                    <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                        <span>0% (Isento)</span>
+                        <span>25% (Recibos Verdes)</span>
+                        <span>50%</span>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 dark:bg-slate-800/80 rounded-2xl p-4 space-y-2.5 border border-slate-200/80 dark:border-slate-700">
+                    <div class="flex justify-between text-xs">
+                        <span class="text-slate-500">Total Recebido no Mês:</span>
+                        <span id="tax-calc-gross" class="font-bold">0,00 €</span>
+                    </div>
+                    <div class="flex justify-between text-xs text-amber-600 dark:text-amber-400">
+                        <span>Valor a Reservar (<span id="tax-calc-pct">25%</span>):</span>
+                        <span id="tax-calc-reserve" class="font-extrabold">0,00 €</span>
+                    </div>
+                    <div class="pt-2 border-t border-slate-200 dark:border-slate-700 flex justify-between text-sm font-extrabold text-emerald-600 dark:text-emerald-400">
+                        <span>Rendimento Líquido Livre:</span>
+                        <span id="tax-calc-net">0,00 €</span>
+                    </div>
+                </div>
+
+                <button type="button" onclick="saveTaxRate()" class="w-full py-3.5 rounded-2xl bg-emerald-600 text-white font-bold text-sm">
+                    Aplicar Taxa de Reserva
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- JANELA MODAL 5: GESTÃO DE CATEGORIAS                                  -->
+    <!-- ===================================================================== -->
+    <div id="categories-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm">
+        <div class="sheet-animate bg-white dark:bg-slate-900 w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl border-t sm:border border-slate-200 dark:border-slate-800 max-h-[85vh] flex flex-col">
+            <div class="w-10 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full mx-auto mb-4 sm:hidden"></div>
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-extrabold">Categorias de Ganhos</h3>
+                <button type="button" onclick="closeModal('categories-modal')" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500">✕</button>
+            </div>
+
+            <form id="new-category-form" class="flex gap-2 mb-4">
+                <select id="new-cat-icon" class="px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-base outline-none">
+                    <option value="💼">💼</option>
+                    <option value="💻">💻</option>
+                    <option value="🛍️">🛍️</option>
+                    <option value="🤝">🤝</option>
+                    <option value="📈">📈</option>
+                    <option value="🏠">🏠</option>
+                    <option value="🎓">🎓</option>
+                    <option value="✨">✨</option>
+                </select>
+                <input type="text" id="new-cat-name" required placeholder="Nova categoria..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none">
+                <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Adicionar</button>
+            </form>
+
+            <div id="categories-manage-list" class="flex-1 overflow-y-auto space-y-2 pr-1">
+                <!-- Preenchido via JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- JANELA MODAL 6: GANHOS RECORRENTES DO MÊS                             -->
+    <!-- ===================================================================== -->
+    <div id="recurring-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm">
+        <div class="sheet-animate bg-white dark:bg-slate-900 w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl border-t sm:border border-slate-200 dark:border-slate-800">
+            <div class="w-10 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full mx-auto mb-4 sm:hidden"></div>
+            <div class="flex items-center justify-between mb-2">
+                <h3 class="text-lg font-extrabold">Ganhos Recorrentes</h3>
+                <button type="button" onclick="closeModal('recurring-modal')" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500">✕</button>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Selecione os ganhos recorrentes que pretende lançar para <strong id="rec-modal-month"></strong>:</p>
+            
+            <div id="recurring-candidates-list" class="space-y-2.5 max-h-64 overflow-y-auto mb-5">
+                <!-- Preenchido via JS -->
+            </div>
+
+            <div class="flex gap-2">
+                <button type="button" onclick="closeModal('recurring-modal')" class="flex-1 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Fechar</button>
+                <button type="button" onclick="launchAllRecurring()" class="flex-[2] py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Lançar Todos Agora</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- JANELA MODAL 7: CONFIRMAÇÃO GENÉRICA                                  -->
+    <!-- ===================================================================== -->
+    <div id="confirm-modal" class="fixed inset-0 z-[80] hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-sm w-full p-6 shadow-2xl">
+            <h3 id="confirm-title" class="text-base font-extrabold mb-1.5">Confirmar ação</h3>
+            <p id="confirm-desc" class="text-xs text-slate-500 dark:text-slate-400 mb-6 leading-relaxed">Tem a certeza?</p>
+            <div class="flex gap-2.5">
+                <button type="button" id="confirm-cancel" class="flex-1 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Cancelar</button>
+                <button type="button" id="confirm-ok" class="flex-1 py-3 rounded-2xl bg-rose-600 text-white text-xs font-bold">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- JAVASCRIPT DA APLICAÇÃO                                               -->
+    <!-- ===================================================================== -->
+    <script>
+        // ==========================================
+        // 1. CONSTANTES E ESTADO DA APLICAÇÃO
+        // ==========================================
+        const KEYS = {
+            ENTRIES: 'ganhospro_v2_entries',
+            GOALS: 'ganhospro_v2_goals',
+            CATEGORIES: 'ganhospro_v2_categories',
+            SETTINGS: 'ganhospro_v2_settings'
+        };
+
+        const DEFAULT_CATEGORIES = [
+            { name: 'Salário', icon: '💼', color: '#10b981' },
+            { name: 'Freelance', icon: '💻', color: '#3b82f6' },
+            { name: 'Vendas', icon: '🛍️', color: '#8b5cf6' },
+            { name: 'Comissões', icon: '🤝', color: '#f59e0b' },
+            { name: 'Dividendos', icon: '📈', color: '#06b6d4' },
+            { name: 'Outros', icon: '✨', color: '#64748b' }
+        ];
+
+        let state = {
+            entries: [],
+            goals: {},
+            categories: [...DEFAULT_CATEGORIES],
+            settings: {
+                theme: 'light',
+                taxRate: 25,
+                pinCode: null,
+                hideValues: false
+            },
+            selectedPeriod: getCurrentYearMonth(),
+            activeTab: 'dashboard'
+        };
+
+        let charts = {
+            miniEvo: null,
+            fullEvo: null,
+            catDoughnut: null
+        };
+
+        // ==========================================
+        // 2. UTILITÁRIOS DE DATA E FORMATAÇÃO PT-PT
+        // ==========================================
+        function getCurrentYearMonth() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        }
+
+        function getTodayISO() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function formatEUR(val) {
+            return new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format(val || 0);
+        }
+
+        function formatDatePT(iso) {
+            if (!iso) return '';
+            const [y, m, d] = iso.split('-');
+            return `${d}/${m}/${y}`;
+        }
+
+        function getMonthTitlePT(ym) {
+            const [y, m] = ym.split('-').map(Number);
+            const str = new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric' }).format(new Date(y, m - 1, 1));
+            return str.charAt(0).toUpperCase() + str.slice(1);
+        }
+
+        function getShortMonthPT(ym) {
+            const [y, m] = ym.split('-').map(Number);
+            const str = new Intl.DateTimeFormat('pt-PT', { month: 'short' }).format(new Date(y, m - 1, 1)).replace('.', '');
+            return `${str.charAt(0).toUpperCase() + str.slice(1)}/${String(y).slice(2)}`;
+        }
+
+        function offsetYearMonth(ym, delta) {
+            const [y, m] = ym.split('-').map(Number);
+            const d = new Date(y, m - 1 + delta, 1);
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        }
+
+        function uid() {
+            return crypto.randomUUID ? crypto.randomUUID() : 'id-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+        }
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+        }
+
+        // ==========================================
+        // 3. PERSISTÊNCIA E DADOS DE DEMONSTRAÇÃO
+        // ==========================================
+        function buildDemoEntries() {
+            const cur = getCurrentYearMonth();
+            const m1 = offsetYearMonth(cur, -1);
+            const m2 = offsetYearMonth(cur, -2);
+            const m3 = offsetYearMonth(cur, -3);
+
+            return [
+                { id: uid(), amount: 1550.00, date: `${cur}-02`, source: 'Empresa Digital PT', category: 'Salário', status: 'Recebido', recurring: true, notes: 'Vencimento mensal líquido' },
+                { id: uid(), amount: 450.00, date: `${cur}-04`, source: 'Clínica Atlântico', category: 'Freelance', status: 'Recebido', recurring: false, notes: 'Consultoria UX e otimização web' },
+                { id: uid(), amount: 140.00, date: `${cur}-06`, source: 'Vendas Online', category: 'Vendas', status: 'Recebido', recurring: false, notes: 'Artigos eletrónicos usados' },
+                { id: uid(), amount: 680.00, date: `${cur}-18`, source: 'Estúdio Criativo Lisboa', category: 'Freelance', status: 'Pendente', recurring: false, notes: 'Fatura #FT2026/112 — Pagamento a 15 dias' },
+                { id: uid(), amount: 1550.00, date: `${m1}-02`, source: 'Empresa Digital PT', category: 'Salário', status: 'Recebido', recurring: true, notes: 'Vencimento mensal' },
+                { id: uid(), amount: 320.00, date: `${m1}-15`, source: 'Parceria Imobiliária', category: 'Comissões', status: 'Recebido', recurring: false, notes: 'Comissão de referenciação' },
+                { id: uid(), amount: 88.50, date: `${m1}-24`, source: 'Carteira ETFs', category: 'Dividendos', status: 'Recebido', recurring: false, notes: 'Dividendos trimestrais' },
+                { id: uid(), amount: 1550.00, date: `${m2}-02`, source: 'Empresa Digital PT', category: 'Salário', status: 'Recebido', recurring: true, notes: '' },
+                { id: uid(), amount: 590.00, date: `${m2}-19`, source: 'Restaurante Mar Azul', category: 'Freelance', status: 'Recebido', recurring: false, notes: 'Website e ementa digital' },
+                { id: uid(), amount: 1720.00, date: `${m3}-02`, source: 'Empresa Digital PT', category: 'Salário', status: 'Recebido', recurring: true, notes: 'Inclui prémio trimestral' }
+            ];
+        }
+
+        function loadAll() {
+            try {
+                const e = localStorage.getItem(KEYS.ENTRIES);
+                const g = localStorage.getItem(KEYS.GOALS);
+                const c = localStorage.getItem(KEYS.CATEGORIES);
+                const s = localStorage.getItem(KEYS.SETTINGS);
+
+                state.entries = e ? JSON.parse(e) : buildDemoEntries();
+                state.goals = g ? JSON.parse(g) : { [getCurrentYearMonth()]: 2500 };
+                state.categories = c ? JSON.parse(c) : [...DEFAULT_CATEGORIES];
+                if (s) state.settings = { ...state.settings, ...JSON.parse(s) };
+
+                if (!e) saveEntries();
+                if (!g) saveGoals();
+            } catch (err) {
+                console.error(err);
+                state.entries = buildDemoEntries();
+            }
+        }
+
+        function saveEntries() { localStorage.setItem(KEYS.ENTRIES, JSON.stringify(state.entries)); }
+        function saveGoals() { localStorage.setItem(KEYS.GOALS, JSON.stringify(state.goals)); }
+        function saveCategories() { localStorage.setItem(KEYS.CATEGORIES, JSON.stringify(state.categories)); }
+        function saveSettings() { localStorage.setItem(KEYS.SETTINGS, JSON.stringify(state.settings)); }
+
+        function getGoal(ym) {
+            return state.goals[ym] || 2500;
+        }
+
+        function getCategoryMeta(catName) {
+            return state.categories.find(c => c.name === catName) || { name: catName, icon: '💰', color: '#10b981' };
+        }
+
+        // ==========================================
+        // 4. NAVEGAÇÃO ENTRE SEPARADORES E MODAIS
+        // ==========================================
+        function switchTab(tabId) {
+            state.activeTab = tabId;
+            document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+
+            // Atualizar botões Mobile
+            document.querySelectorAll('.nav-btn-mobile').forEach(btn => {
+                const active = btn.dataset.nav === tabId;
+                btn.classList.toggle('text-emerald-600', active);
+                btn.classList.toggle('dark:text-emerald-400', active);
+                btn.classList.toggle('text-slate-400', !active);
+                btn.classList.toggle('dark:text-slate-500', !active);
+            });
+
+            // Atualizar botões Desktop
+            document.querySelectorAll('.nav-btn-desktop').forEach(btn => {
+                const active = btn.dataset.nav === tabId;
+                btn.classList.toggle('bg-emerald-50', active);
+                btn.classList.toggle('dark:bg-emerald-950/60', active);
+                btn.classList.toggle('text-emerald-700', active);
+                btn.classList.toggle('dark:text-emerald-400', active);
+                btn.classList.toggle('text-slate-600', !active);
+                btn.classList.toggle('dark:text-slate-400', !active);
+            });
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            refreshUI();
+        }
+
+        function openModal(id) {
+            const el = document.getElementById(id);
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+        }
+
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        }
+
+        // Fechar modal ao tocar fora da sheet
+        ['entry-modal', 'detail-modal', 'goal-modal', 'tax-modal', 'categories-modal', 'recurring-modal'].forEach(id => {
+            document.getElementById(id).addEventListener('click', (e) => {
+                if (e.target.id === id) closeModal(id);
+            });
+        });
+
+        function showToast(msg, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            const bg = type === 'error' ? 'bg-rose-600' : 'bg-slate-900 dark:bg-emerald-600';
+            el.className = `${bg} text-white px-4 py-3 rounded-2xl shadow-xl text-xs font-bold flex items-center gap-2 transition-all duration-300 opacity-0 -translate-y-2`;
+            el.innerHTML = `<span>${type === 'error' ? '⚠️' : '✅'}</span><span>${msg}</span>`;
+            container.appendChild(el);
+            requestAnimationFrame(() => el.classList.remove('opacity-0', '-translate-y-2'));
+            setTimeout(() => {
+                el.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => el.remove(), 300);
+            }, 2800);
+        }
+
+        function askConfirm(title, desc, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-desc').textContent = desc;
+            openModal('confirm-modal');
+
+            const ok = document.getElementById('confirm-ok');
+            const cancel = document.getElementById('confirm-cancel');
+            const cleanup = () => {
+                closeModal('confirm-modal');
+                ok.onclick = null;
+                cancel.onclick = null;
+            };
+            cancel.onclick = cleanup;
+            ok.onclick = () => { cleanup(); onConfirm(); };
+        }
+
+        // ==========================================
+        // 5. CONTROLOS DE PERÍODO, PRIVACIDADE E TEMA
+        // ==========================================
+        function changeMonth(delta) {
+            state.selectedPeriod = offsetYearMonth(state.selectedPeriod, delta);
+            refreshUI();
+        }
+
+        function jumpToCurrentMonth() {
+            state.selectedPeriod = getCurrentYearMonth();
+            refreshUI();
+            showToast('Mês atual selecionado');
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            document.documentElement.classList.toggle('light', !isDark);
+            state.settings.theme = isDark ? 'dark' : 'light';
+            saveSettings();
+            refreshUI();
+        }
+
+        function applyTheme() {
+            const isDark = state.settings.theme === 'dark';
+            document.documentElement.classList.toggle('dark', isDark);
+            document.documentElement.classList.toggle('light', !isDark);
+        }
+
+        function togglePrivacyBlur() {
+            state.settings.hideValues = !state.settings.hideValues;
+            saveSettings();
+            applyPrivacyBlur();
+        }
+
+        function applyPrivacyBlur() {
+            const hide = state.settings.hideValues;
+            document.getElementById('eye-open-icon').classList.toggle('hidden', hide);
+            document.getElementById('eye-closed-icon').classList.toggle('hidden', !hide);
+            document.querySelectorAll('.sensitive-val').forEach(el => {
+                el.classList.toggle('blur-sm', hide);
+                el.classList.toggle('select-none', hide);
+            });
+        }
+
+        // ==========================================
+        // 6. ATUALIZAÇÃO GLOBAL DA INTERFACE
+        // ==========================================
+        function refreshUI() {
+            document.getElementById('header-month-label').textContent = getMonthTitlePT(state.selectedPeriod);
+            updateCategorySelects();
+            updateHeroAndDashboard();
+            renderRecordsList();
+            updateAnalyticsTab();
+            updateSettingsLabels();
+            checkRecurringSuggestions();
+            applyPrivacyBlur();
+        }
+
+        function updateCategorySelects() {
+            const filterSel = document.getElementById('filter-category-select');
+            const currentVal = filterSel.value;
+            filterSel.innerHTML = `<option value="Todas">Categoria: Todas</option>` +
+                state.categories.map(c => `<option value="${escapeHTML(c.name)}">${c.icon} ${escapeHTML(c.name)}</option>`).join('');
+            if ([...filterSel.options].some(o => o.value === currentVal)) filterSel.value = currentVal;
+        }
+
+        function updateHeroAndDashboard() {
+            const periodEntries = state.entries.filter(e => e.date.startsWith(state.selectedPeriod));
+            const prevPeriod = offsetYearMonth(state.selectedPeriod, -1);
+            const prevEntries = state.entries.filter(e => e.date.startsWith(prevPeriod));
+
+            const received = periodEntries.filter(e => e.status === 'Recebido').reduce((s, e) => s + Number(e.amount), 0);
+            const pending = periodEntries.filter(e => e.status === 'Pendente').reduce((s, e) => s + Number(e.amount), 0);
+            const prevReceived = prevEntries.filter(e => e.status === 'Recebido').reduce((s, e) => s + Number(e.amount), 0);
+
+            document.getElementById('hero-received').textContent = formatEUR(received);
+            document.getElementById('hero-pending').textContent = formatEUR(pending);
+            document.getElementById('hero-projected').textContent = formatEUR(received + pending);
+
+            // Reserva Fiscal rápida
+            const taxReserve = received * (state.settings.taxRate / 100);
+            document.getElementById('hero-tax-reserve').textContent = formatEUR(taxReserve);
+
+            // Comparação mensal
+            const diffBadge = document.getElementById('hero-diff-badge');
+            const diffLabel = document.getElementById('hero-diff-label');
+            if (prevReceived === 0) {
+                diffBadge.textContent = received > 0 ? '+100%' : '0%';
+                diffBadge.className = 'text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300';
+                diffLabel.textContent = `sem entradas em ${getShortMonthPT(prevPeriod)}`;
+            } else {
+                const pct = ((received - prevReceived) / prevReceived) * 100;
+                diffBadge.textContent = `${pct >= 0 ? '+' : ''}${pct.toFixed(1).replace('.', ',')}%`;
+                diffBadge.className = pct >= 0
+                    ? 'text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300'
+                    : 'text-xs font-bold px-2 py-0.5 rounded-full bg-rose-500/25 text-rose-300';
+                diffLabel.textContent = `vs. ${formatEUR(prevReceived)} (${getShortMonthPT(prevPeriod)})`;
+            }
+
+            // Meta Mensal
+            const goal = getGoal(state.selectedPeriod);
+            const pctGoal = goal > 0 ? Math.min(100, (received / goal) * 100) : 0;
+            document.getElementById('hero-goal-val').textContent = formatEUR(goal);
+            document.getElementById('hero-goal-pct').textContent = `${Math.round((received / goal) * 100)}%`;
+            document.getElementById('hero-goal-bar').style.width = `${pctGoal}%`;
+
+            const hint = document.getElementById('hero-goal-hint');
+            if (received >= goal) {
+                hint.innerHTML = `<span class="text-emerald-300 font-semibold">🎉 Objetivo concluído! (+${formatEUR(received - goal)})</span>`;
+            } else {
+                hint.textContent = `Faltam ${formatEUR(goal - received)} para atingir a meta`;
+            }
+
+            // Lista de Entradas Recentes (Top 5)
+            const recentList = document.getElementById('dashboard-recent-list');
+            const sorted = [...periodEntries].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
+
+            if (sorted.length === 0) {
+                recentList.innerHTML = `
+                    <div class="text-center py-8 px-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40">
+                        <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Ainda sem ganhos registados em ${getMonthTitlePT(state.selectedPeriod)}.</p>
+                        <button type="button" onclick="openEntryModal()" class="mt-3 px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">+ Adicionar primeiro ganho</button>
+                    </div>
+                `;
+            } else {
+                recentList.innerHTML = sorted.map(e => renderEntryCardHTML(e)).join('');
+            }
+
+            // Mini gráfico de 6 meses
+            renderEvolutionChart('miniEvolutionChart', 'miniEvo', 6, false);
+        }
+
+        function renderEntryCardHTML(entry) {
+            const cat = getCategoryMeta(entry.category);
+            const isReceived = entry.status === 'Recebido';
+            return `
+                <div onclick="openDetailModal('${entry.id}')" class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50/80 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/50 dark:border-slate-800 cursor-pointer active:scale-[0.99] transition-all">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-11 h-11 rounded-2xl flex items-center justify-center text-xl shrink-0 bg-white dark:bg-slate-900 shadow-sm border border-slate-100 dark:border-slate-700">
+                            ${cat.icon}
+                        </div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-sm font-bold truncate">${escapeHTML(entry.source)}</span>
+                                ${entry.recurring ? '<span title="Recorrente" class="text-[10px]">🔁</span>' : ''}
+                            </div>
+                            <div class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mt-0.5">
+                                <span>${escapeHTML(entry.category)}</span>
+                                <span>•</span>
+                                <span>${formatDatePT(entry.date)}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="text-right shrink-0">
+                        <div class="sensitive-val text-sm font-extrabold ${isReceived ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}">
+                            +${formatEUR(entry.amount)}
+                        </div>
+                        <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full mt-0.5 ${isReceived ? 'bg-emerald-100/80 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400' : 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-400'}">
+                            ${entry.status}
+                        </span>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ==========================================
+        // 7. SEPARADOR REGISTOS (FILTROS E PESQUISA)
+        // ==========================================
+        function getFilteredEntries() {
+            const allMonths = document.getElementById('filter-all-months').checked;
+            const query = document.getElementById('search-input').value.trim().toLowerCase();
+            const status = document.getElementById('filter-status-select').value;
+            const category = document.getElementById('filter-category-select').value;
+
+            return state.entries
+                .filter(e => {
+                    if (!allMonths && !e.date.startsWith(state.selectedPeriod)) return false;
+                    if (category !== 'Todas' && e.category !== category) return false;
+                    if (status === 'Recebido' && e.status !== 'Recebido') return false;
+                    if (status === 'Pendente' && e.status !== 'Pendente') return false;
+                    if (status === 'Recorrente' && !e.recurring) return false;
+                    if (query) {
+                        const hay = `${e.source} ${e.category} ${e.notes || ''}`.toLowerCase();
+                        if (!hay.includes(query)) return false;
+                    }
+                    return true;
+                })
+                .sort((a, b) => b.date.localeCompare(a.date));
+        }
+
+        function renderRecordsList() {
+            const list = getFilteredEntries();
+            document.getElementById('records-count-label').textContent = `${list.length} ${list.length === 1 ? 'registo encontrado' : 'registos encontrados'}`;
+            const container = document.getElementById('full-records-list');
+
+            if (list.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white dark:bg-slate-900 rounded-3xl p-10 text-center border border-slate-200/80 dark:border-slate-800">
+                        <div class="text-3xl mb-2">📭</div>
+                        <h4 class="text-sm font-bold">Nenhum registo encontrado</h4>
+                        <p class="text-xs text-slate-400 mt-1">Tente ajustar os filtros ou adicione uma nova entrada.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = list.map(e => renderEntryCardHTML(e)).join('');
+            applyPrivacyBlur();
+        }
+
+        // ==========================================
+        // 8. MODAL DE REGISTO / EDIÇÃO (+ NOVO GANHO)
+        // ==========================================
+        function renderCategoryPills(selectedCatName) {
+            const grid = document.getElementById('category-pills-grid');
+            document.getElementById('entry-category').value = selectedCatName;
+
+            grid.innerHTML = state.categories.map(cat => {
+                const isSelected = cat.name === selectedCatName;
+                const activeClasses = isSelected
+                    ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 ring-1 ring-emerald-500'
+                    : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300';
+                return `
+                    <button type="button" onclick="renderCategoryPills('${escapeHTML(cat.name)}')"
+                        class="flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-bold transition-all truncate ${activeClasses}">
+                        <span>${cat.icon}</span>
+                        <span class="truncate">${escapeHTML(cat.name)}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function populateSourcesDatalist() {
+            const uniqueSources = [...new Set(state.entries.map(e => e.source))];
+            document.getElementById('recent-sources-datalist').innerHTML = uniqueSources
+                .map(s => `<option value="${escapeHTML(s)}">`).join('');
+        }
+
+        function openEntryModal(entry = null) {
+            document.getElementById('entry-form').reset();
+            populateSourcesDatalist();
+
+            if (entry) {
+                document.getElementById('entry-modal-title').textContent = 'Editar Ganho';
+                document.getElementById('entry-id').value = entry.id;
+                document.getElementById('entry-amount').value = entry.amount;
+                document.getElementById('entry-source').value = entry.source;
+                document.getElementById('entry-date').value = entry.date;
+                document.getElementById('entry-status').value = entry.status;
+                document.getElementById('entry-recurring').checked = !!entry.recurring;
+                document.getElementById('entry-notes').value = entry.notes || '';
+                renderCategoryPills(entry.category);
+            } else {
+                document.getElementById('entry-modal-title').textContent = 'Novo Ganho';
+                document.getElementById('entry-id').value = '';
+                document.getElementById('entry-date').value = getTodayISO();
+                document.getElementById('entry-status').value = 'Recebido';
+                document.getElementById('entry-recurring').checked = false;
+                renderCategoryPills(state.categories[0]?.name || 'Salário');
+            }
+
+            openModal('entry-modal');
+            setTimeout(() => document.getElementById('entry-amount').focus(), 100);
+        }
+
+        document.getElementById('entry-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const id = document.getElementById('entry-id').value;
+            const amount = parseFloat(document.getElementById('entry-amount').value);
+            const category = document.getElementById('entry-category').value;
+            const source = document.getElementById('entry-source').value.trim();
+            const date = document.getElementById('entry-date').value;
+            const status = document.getElementById('entry-status').value;
+            const recurring = document.getElementById('entry-recurring').checked;
+            const notes = document.getElementById('entry-notes').value.trim();
+
+            if (isNaN(amount) || amount <= 0 || !source || !date) return;
+
+            if (id) {
+                const idx = state.entries.findIndex(item => item.id === id);
+                if (idx !== -1) {
+                    state.entries[idx] = { id, amount, category, source, date, status, recurring, notes };
+                    showToast('Ganho atualizado!');
+                }
+            } else {
+                state.entries.push({ id: uid(), amount, category, source, date, status, recurring, notes });
+                state.selectedPeriod = date.slice(0, 7);
+                showToast('Ganho registado com sucesso!');
+            }
+
+            saveEntries();
+            closeModal('entry-modal');
+            refreshUI();
+        });
+
+        // ==========================================
+        // 9. MODAL DE DETALHES DO REGISTO
+        // ==========================================
+        function openDetailModal(id) {
+            const entry = state.entries.find(e => e.id === id);
+            if (!entry) return;
+
+            const cat = getCategoryMeta(entry.category);
+            const isReceived = entry.status === 'Recebido';
+
+            document.getElementById('detail-icon').textContent = cat.icon;
+            document.getElementById('detail-source').textContent = entry.source;
+            document.getElementById('detail-category-date').textContent = `${entry.category} • ${formatDatePT(entry.date)}${entry.recurring ? ' • 🔁 Recorrente' : ''}`;
+            document.getElementById('detail-amount').textContent = formatEUR(entry.amount);
+
+            document.getElementById('detail-status-badge').innerHTML = isReceived
+                ? `<span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400">✅ Recebido</span>`
+                : `<span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-400">⏳ Pendente</span>`;
+
+            const notesBox = document.getElementById('detail-notes-box');
+            if (entry.notes) {
+                notesBox.classList.remove('hidden');
+                document.getElementById('detail-notes').textContent = entry.notes;
+            } else {
+                notesBox.classList.add('hidden');
+            }
+
+            const markBtn = document.getElementById('detail-mark-received-btn');
+            markBtn.classList.toggle('hidden', isReceived);
+            markBtn.onclick = () => {
+                entry.status = 'Recebido';
+                saveEntries();
+                closeModal('detail-modal');
+                refreshUI();
+                showToast('Marcado como Recebido!');
+            };
+
+            document.getElementById('detail-edit-btn').onclick = () => {
+                closeModal('detail-modal');
+                openEntryModal(entry);
+            };
+
+            document.getElementById('detail-duplicate-btn').onclick = () => {
+                const copy = { ...entry, id: uid(), date: getTodayISO() };
+                state.entries.push(copy);
+                state.selectedPeriod = copy.date.slice(0, 7);
+                saveEntries();
+                closeModal('detail-modal');
+                refreshUI();
+                showToast('Registo duplicado para hoje!');
+            };
+
+            document.getElementById('detail-delete-btn').onclick = () => {
+                closeModal('detail-modal');
+                askConfirm('Eliminar registo', `Pretende apagar "${entry.source}" (${formatEUR(entry.amount)})?`, () => {
+                    state.entries = state.entries.filter(e => e.id !== id);
+                    saveEntries();
+                    refreshUI();
+                    showToast('Registo eliminado.');
+                });
+            };
+
+            openModal('detail-modal');
+        }
+
+        // ==========================================
+        // 10. METAS, RESERVA FISCAL E CATEGORIAS
+        // ==========================================
+        function openGoalModal() {
+            document.getElementById('goal-modal-month').textContent = getMonthTitlePT(state.selectedPeriod);
+            document.getElementById('goal-amount-input').value = getGoal(state.selectedPeriod);
+            openModal('goal-modal');
+        }
+
+        function setQuickGoal(val) {
+            document.getElementById('goal-amount-input').value = val;
+        }
+
+        document.getElementById('goal-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const val = parseFloat(document.getElementById('goal-amount-input').value);
+            if (!isNaN(val) && val > 0) {
+                state.goals[state.selectedPeriod] = val;
+                saveGoals();
+                closeModal('goal-modal');
+                refreshUI();
+                showToast('Meta mensal atualizada!');
+            }
+        });
+
+        function openTaxModal() {
+            const slider = document.getElementById('tax-rate-slider');
+            slider.value = state.settings.taxRate;
+            updateTaxSimulation(state.settings.taxRate);
+            openModal('tax-modal');
+        }
+
+        function updateTaxSimulation(rate) {
+            const received = state.entries
+                .filter(e => e.date.startsWith(state.selectedPeriod) && e.status === 'Recebido')
+                .reduce((s, e) => s + Number(e.amount), 0);
+
+            const reserve = received * (rate / 100);
+            const net = received - reserve;
+
+            document.getElementById('tax-slider-label').textContent = `${rate}%`;
+            document.getElementById('tax-calc-pct').textContent = `${rate}%`;
+            document.getElementById('tax-calc-gross').textContent = formatEUR(received);
+            document.getElementById('tax-calc-reserve').textContent = formatEUR(reserve);
+            document.getElementById('tax-calc-net').textContent = formatEUR(net);
+        }
+
+        document.getElementById('tax-rate-slider').addEventListener('input', (e) => {
+            updateTaxSimulation(Number(e.target.value));
+        });
+
+        function saveTaxRate() {
+            state.settings.taxRate = Number(document.getElementById('tax-rate-slider').value);
+            saveSettings();
+            closeModal('tax-modal');
+            refreshUI();
+            showToast(`Taxa de reserva fiscal guardada (${state.settings.taxRate}%)`);
+        }
+
+        function openCategoriesModal() {
+            renderCategoriesManageList();
+            openModal('categories-modal');
+        }
+
+        function renderCategoriesManageList() {
+            const list = document.getElementById('categories-manage-list');
+            list.innerHTML = state.categories.map((cat, idx) => `
+                <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70">
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-lg">${cat.icon}</span>
+                        <span class="text-sm font-bold">${escapeHTML(cat.name)}</span>
+                    </div>
+                    ${state.categories.length > 1 ? `
+                        <button type="button" onclick="removeCategory(${idx})" class="text-xs font-bold text-rose-500 hover:underline px-2 py-1">Remover</button>
+                    ` : ''}
+                </div>
+            `).join('');
+        }
+
+        document.getElementById('new-category-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const icon = document.getElementById('new-cat-icon').value;
+            const name = document.getElementById('new-cat-name').value.trim();
+            if (!name) return;
+            if (state.categories.some(c => c.name.toLowerCase() === name.toLowerCase())) {
+                showToast('Essa categoria já existe.', 'error');
+                return;
+            }
+            const palette = ['#10b981', '#3b82f6', '#8b5cf6', '#f59e0b', '#ec4899', '#14b8a6'];
+            const color = palette[state.categories.length % palette.length];
+            state.categories.push({ name, icon, color });
+            saveCategories();
+            document.getElementById('new-cat-name').value = '';
+            renderCategoriesManageList();
+            refreshUI();
+            showToast('Categoria adicionada!');
+        });
+
+        function removeCategory(index) {
+            state.categories.splice(index, 1);
+            saveCategories();
+            renderCategoriesManageList();
+            refreshUI();
+            showToast('Categoria removida.');
+        }
+
+        // ==========================================
+        // 11. GANHOS RECORRENTES INTELIGENTES
+        // ==========================================
+        function getPendingRecurringCandidates() {
+            const currentEntries = state.entries.filter(e => e.date.startsWith(state.selectedPeriod));
+            const recurringTemplates = [];
+            const seenSources = new Set();
+
+            // Procurar entradas marcadas como recorrentes de outros meses
+            [...state.entries]
+                .filter(e => e.recurring && !e.date.startsWith(state.selectedPeriod))
+                .sort((a, b) => b.date.localeCompare(a.date))
+                .forEach(e => {
+                    const key = `${e.source.toLowerCase()}|${e.category}`;
+                    if (!seenSources.has(key)) {
+                        seenSources.add(key);
+                        const alreadyLaunched = currentEntries.some(cur =>
+                            cur.source.toLowerCase() === e.source.toLowerCase() && cur.category === e.category
+                        );
+                        if (!alreadyLaunched) recurringTemplates.push(e);
+                    }
+                });
+
+            return recurringTemplates;
+        }
+
+        function checkRecurringSuggestions() {
+            const candidates = getPendingRecurringCandidates();
+            const banner = document.getElementById('recurring-banner');
+            if (candidates.length > 0) {
+                banner.classList.remove('hidden');
+                document.getElementById('recurring-banner-text').textContent =
+                    `${candidates.length} ${candidates.length === 1 ? 'ganho habitual por lançar' : 'ganhos habituais por lançar'} em ${getMonthTitlePT(state.selectedPeriod)}.`;
+            } else {
+                banner.classList.add('hidden');
+            }
+        }
+
+        function openRecurringModal() {
+            const candidates = getPendingRecurringCandidates();
+            document.getElementById('rec-modal-month').textContent = getMonthTitlePT(state.selectedPeriod);
+            const list = document.getElementById('recurring-candidates-list');
+
+            list.innerHTML = candidates.map(c => `
+                <div class="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                    <div>
+                        <div class="text-sm font-bold">${escapeHTML(c.source)}</div>
+                        <div class="text-xs text-slate-400">${escapeHTML(c.category)} • ${formatEUR(c.amount)}</div>
+                    </div>
+                    <button type="button" onclick="launchSingleRecurring('${c.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">
+                        + Lançar
+                    </button>
+                </div>
+            `).join('');
+
+            openModal('recurring-modal');
+        }
+
+        function launchSingleRecurring(templateId) {
+            const tpl = state.entries.find(e => e.id === templateId);
+            if (!tpl) return;
+            const day = tpl.date.split('-')[2] || '01';
+            state.entries.push({
+                ...tpl,
+                id: uid(),
+                date: `${state.selectedPeriod}-${day}`,
+                status: 'Pendente'
+            });
+            saveEntries();
+            refreshUI();
+            if (getPendingRecurringCandidates().length === 0) {
+                closeModal('recurring-modal');
+            } else {
+                openRecurringModal();
+            }
+            showToast(`"${tpl.source}" lançado como Pendente!`);
+        }
+
+        function launchAllRecurring() {
+            const candidates = getPendingRecurringCandidates();
+            candidates.forEach(tpl => {
+                const day = tpl.date.split('-')[2] || '01';
+                state.entries.push({
+                    ...tpl,
+                    id: uid(),
+                    date: `${state.selectedPeriod}-${day}`,
+                    status: 'Pendente'
+                });
+            });
+            saveEntries();
+            closeModal('recurring-modal');
+            refreshUI();
+            showToast(`${candidates.length} ganho(s) recorrente(s) lançados!`);
+        }
+
+        // ==========================================
+        // 12. ANÁLISES E GRÁFICOS (CHART.JS)
+        // ==========================================
+        function updateAnalyticsTab() {
+            const range = Number(document.getElementById('analytics-range-select').value || 6);
+            renderEvolutionChart('fullEvolutionChart', 'fullEvo', range, true);
+
+            // Cálculo de médias e projeção
+            const months = [];
+            for (let i = range - 1; i >= 0; i--) months.push(offsetYearMonth(state.selectedPeriod, -i));
+
+            let totalSum = 0;
+            let bestMonth = { ym: '', val: 0 };
+
+            months.forEach(ym => {
+                const mVal = state.entries
+                    .filter(e => e.date.startsWith(ym) && e.status === 'Recebido')
+                    .reduce((s, e) => s + Number(e.amount), 0);
+                totalSum += mVal;
+                if (mVal > bestMonth.val) bestMonth = { ym, val: mVal };
+            });
+
+            const avg = totalSum / range;
+            document.getElementById('stat-monthly-avg').textContent = formatEUR(avg);
+            document.getElementById('stat-annual-proj').textContent = formatEUR(avg * 12);
+            document.getElementById('stat-best-month').textContent = bestMonth.val > 0
+                ? `${formatEUR(bestMonth.val)} (${getShortMonthPT(bestMonth.ym)})`
+                : '—';
+
+            // Distribuição por categoria no mês selecionado
+            const periodEntries = state.entries.filter(e => e.date.startsWith(state.selectedPeriod));
+            renderCategoryDoughnut(periodEntries);
+
+            // Ranking de Principais Fontes/Clientes
+            const sourceMap = {};
+            periodEntries.forEach(e => {
+                sourceMap[e.source] = (sourceMap[e.source] || 0) + Number(e.amount);
+            });
+            const sortedSources = Object.entries(sourceMap).sort((a, b) => b[1] - a[1]).slice(0, 5);
+            const totalPeriod = periodEntries.reduce((s, e) => s + Number(e.amount), 0);
+            const topContainer = document.getElementById('top-sources-list');
+
+            if (sortedSources.length === 0) {
+                topContainer.innerHTML = `<p class="text-xs text-slate-400 py-6 text-center">Sem dados neste período.</p>`;
+            } else {
+                topContainer.innerHTML = sortedSources.map(([name, val]) => {
+                    const pct = totalPeriod > 0 ? Math.round((val / totalPeriod) * 100) : 0;
+                    return `
+                        <div>
+                            <div class="flex justify-between text-xs font-bold mb-1">
+                                <span class="truncate pr-2">${escapeHTML(name)}</span>
+                                <span class="sensitive-val shrink-0">${formatEUR(val)} (${pct}%)</span>
+                            </div>
+                            <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                <div class="h-full bg-emerald-500 rounded-full" style="width: ${pct}%"></div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        function renderEvolutionChart(canvasId, chartKey, monthsCount, showLegend) {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+
+            const isDark = state.settings.theme === 'dark';
+            const textColor = isDark ? '#94a3b8' : '#64748b';
+            const gridColor = isDark ? 'rgba(51, 65, 85, 0.35)' : 'rgba(226, 232, 240, 0.8)';
+
+            const months = [];
+            for (let i = monthsCount - 1; i >= 0; i--) months.push(offsetYearMonth(state.selectedPeriod, -i));
+
+            const recData = months.map(ym => state.entries.filter(e => e.date.startsWith(ym) && e.status === 'Recebido').reduce((s, e) => s + Number(e.amount), 0));
+            const penData = months.map(ym => state.entries.filter(e => e.date.startsWith(ym) && e.status === 'Pendente').reduce((s, e) => s + Number(e.amount), 0));
+
+            if (charts[chartKey]) charts[chartKey].destroy();
+
+            charts[chartKey] = new Chart(canvas.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: months.map(getShortMonthPT),
+                    datasets: [
+                        { label: 'Recebido', data: recData, backgroundColor: '#10b981', borderRadius: 6, barPercentage: 0.6 },
+                        { label: 'Pendente', data: penData, backgroundColor: '#f59e0b', borderRadius: 6, barPercentage: 0.6 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: showLegend,
+                            position: 'top',
+                            align: 'end',
+                            labels: { color: textColor, boxWidth: 10, usePointStyle: true, font: { family: 'Inter', size: 11 } }
+                        },
+                        tooltip: {
+                            callbacks: { label: ctx => ` ${ctx.dataset.label}: ${formatEUR(ctx.parsed.y)}` }
+                        }
+                    },
+                    scales: {
+                        x: { stacked: true, grid: { display: false }, ticks: { color: textColor, font: { family: 'Inter', size: 10 } } },
+                        y: {
+                            stacked: true,
+                            border: { display: false },
+                            grid: { color: gridColor },
+                            ticks: { color: textColor, font: { family: 'Inter', size: 10 }, callback: v => `${v}€` }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderCategoryDoughnut(periodEntries) {
+            const canvas = document.getElementById('categoryDoughnutChart');
+            const empty = document.getElementById('cat-chart-empty');
+            const isDark = state.settings.theme === 'dark';
+
+            const map = {};
+            periodEntries.forEach(e => { map[e.category] = (map[e.category] || 0) + Number(e.amount); });
+            const labels = Object.keys(map);
+            const values = Object.values(map);
+
+            if (charts.catDoughnut) charts.catDoughnut.destroy();
+
+            if (labels.length === 0) {
+                canvas.classList.add('hidden');
+                empty.classList.remove('hidden');
+                return;
+            }
+
+            canvas.classList.remove('hidden');
+            empty.classList.add('hidden');
+
+            charts.catDoughnut = new Chart(canvas.getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels,
+                    datasets: [{
+                        data: values,
+                        backgroundColor: labels.map(l => getCategoryMeta(l).color),
+                        borderWidth: 2,
+                        borderColor: isDark ? '#0f172a' : '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '66%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: isDark ? '#94a3b8' : '#64748b', boxWidth: 10, usePointStyle: true, font: { family: 'Inter', size: 11 } }
+                        },
+                        tooltip: {
+                            callbacks: { label: ctx => ` ${ctx.label}: ${formatEUR(ctx.parsed)}` }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ==========================================
+        // 13. BLOQUEIO POR PIN DE 4 DÍGITOS
+        // ==========================================
+        let pinBuffer = '';
+        let pinMode = 'unlock'; // 'unlock' | 'setup'
+
+        function checkPinOnBoot() {
+            if (state.settings.pinCode) {
+                pinMode = 'unlock';
+                pinBuffer = '';
+                document.getElementById('pin-prompt-text').textContent = 'Introduza o seu PIN de 4 dígitos';
+                document.getElementById('pin-cancel-setup').classList.add('hidden');
+                document.getElementById('pin-spacer').classList.remove('hidden');
+                updatePinDots();
+                const screen = document.getElementById('pin-lock-screen');
+                screen.classList.remove('hidden');
+                screen.classList.add('flex');
+            }
+        }
+
+        function togglePinProtection() {
+            if (state.settings.pinCode) {
+                askConfirm('Desativar PIN', 'Pretende remover a proteção por PIN ao abrir a aplicação?', () => {
+                    state.settings.pinCode = null;
+                    saveSettings();
+                    updateSettingsLabels();
+                    showToast('Bloqueio por PIN desativado.');
+                });
+            } else {
+                pinMode = 'setup';
+                pinBuffer = '';
+                document.getElementById('pin-prompt-text').textContent = 'Defina um novo PIN de 4 dígitos';
+                document.getElementById('pin-cancel-setup').classList.remove('hidden');
+                document.getElementById('pin-spacer').classList.add('hidden');
+                updatePinDots();
+                const screen = document.getElementById('pin-lock-screen');
+                screen.classList.remove('hidden');
+                screen.classList.add('flex');
+            }
+        }
+
+        function cancelPinSetup() {
+            pinBuffer = '';
+            const screen = document.getElementById('pin-lock-screen');
+            screen.classList.add('hidden');
+            screen.classList.remove('flex');
+        }
+
+        function enterPinDigit(digit) {
+            if (pinBuffer.length >= 4) return;
+            pinBuffer += digit;
+            updatePinDots();
+
+            if (pinBuffer.length === 4) {
+                setTimeout(() => {
+                    if (pinMode === 'setup') {
+                        state.settings.pinCode = pinBuffer;
+                        saveSettings();
+                        cancelPinSetup();
+                        updateSettingsLabels();
+                        showToast('PIN de 4 dígitos ativado!');
+                    } else {
+                        if (pinBuffer === state.settings.pinCode) {
+                            cancelPinSetup();
+                        } else {
+                            pinBuffer = '';
+                            updatePinDots();
+                            document.getElementById('pin-prompt-text').textContent = 'PIN incorreto. Tente novamente.';
+                        }
+                    }
+                }, 150);
+            }
+        }
+
+        function backspacePinDigit() {
+            pinBuffer = pinBuffer.slice(0, -1);
+            updatePinDots();
+        }
+
+        function updatePinDots() {
+            const dots = document.getElementById('pin-dots').children;
+            for (let i = 0; i < 4; i++) {
+                dots[i].className = i < pinBuffer.length
+                    ? 'w-4 h-4 rounded-full bg-emerald-400 border-2 border-emerald-400 scale-110 transition-all'
+                    : 'w-4 h-4 rounded-full border-2 border-slate-600 transition-all';
+            }
+        }
+
+        // ==========================================
+        // 14. DEFINIÇÕES, EXPORTAÇÃO CSV & BACKUP JSON
+        // ==========================================
+        function updateSettingsLabels() {
+            document.getElementById('settings-goal-display').textContent = formatEUR(getGoal(state.selectedPeriod));
+            document.getElementById('settings-tax-display').textContent = `${state.settings.taxRate}%`;
+            document.getElementById('sidebar-tax-rate').textContent = `${state.settings.taxRate}%`;
+
+            const hasPin = !!state.settings.pinCode;
+            document.getElementById('pin-status-label').textContent = hasPin ? 'Ativo (Protegido)' : 'Desativado';
+            document.getElementById('pin-toggle-btn').textContent = hasPin ? 'Desativar' : 'Ativar PIN';
+        }
+
+        function exportToCSV() {
+            if (state.entries.length === 0) {
+                showToast('Não existem registos para exportar.', 'error');
+                return;
+            }
+            const headers = ['Data', 'Fonte/Cliente', 'Categoria', 'Estado', 'Recorrente', 'Valor (EUR)', 'Notas'];
+            const rows = [...state.entries]
+                .sort((a, b) => b.date.localeCompare(a.date))
+                .map(e => [
+                    formatDatePT(e.date),
+                    `"${(e.source || '').replace(/"/g, '""')}"`,
+                    `"${e.category}"`,
+                    `"${e.status}"`,
+                    e.recurring ? 'Sim' : 'Não',
+                    Number(e.amount).toFixed(2).replace('.', ','),
+                    `"${(e.notes || '').replace(/"/g, '""')}"`
+                ]);
+
+            const csv = '\uFEFF' + [headers.join(';'), ...rows.map(r => r.join(';'))].join('\n');
+            downloadBlob(csv, `GanhosPRO_${getTodayISO()}.csv`, 'text/csv;charset=utf-8;');
+            showToast('Relatório CSV descarregado!');
+        }
+
+        function exportBackupJSON() {
+            const payload = JSON.stringify({
+                app: 'GanhosPRO',
+                exportedAt: new Date().toISOString(),
+                entries: state.entries,
+                goals: state.goals,
+                categories: state.categories
+            }, null, 2);
+            downloadBlob(payload, `GanhosPRO_Backup_${getTodayISO()}.json`, 'application/json');
+            showToast('Cópia de segurança guardada!');
+        }
+
+        function importBackupJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (!Array.isArray(data.entries)) throw new Error('Formato inválido');
+                    state.entries = data.entries;
+                    if (data.goals) state.goals = data.goals;
+                    if (Array.isArray(data.categories)) state.categories = data.categories;
+                    saveEntries();
+                    saveGoals();
+                    saveCategories();
+                    refreshUI();
+                    showToast('Dados restaurados com sucesso!');
+                } catch (err) {
+                    showToast('Ficheiro de backup inválido.', 'error');
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        function downloadBlob(content, filename, mime) {
+            const blob = new Blob([content], { type: mime });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function resetDemoData() {
+            askConfirm('Repor dados de demonstração', 'Isto irá substituir os registos atuais pelos dados de exemplo.', () => {
+                state.entries = buildDemoEntries();
+                state.selectedPeriod = getCurrentYearMonth();
+                state.goals[state.selectedPeriod] = 2500;
+                saveEntries();
+                saveGoals();
+                refreshUI();
+                showToast('Dados de demonstração repostos!');
+            });
+        }
+
+        function clearAllData() {
+            askConfirm('Apagar todos os dados', 'Todos os registos serão eliminados permanentemente para começar do zero. Continuar?', () => {
+                state.entries = [];
+                saveEntries();
+                refreshUI();
+                showToast('Todos os dados foram apagados.');
+            });
+        }
+
+        // ==========================================
+        // 15. LISTENERS E INICIALIZAÇÃO
+        // ==========================================
+        document.getElementById('search-input').addEventListener('input', renderRecordsList);
+        document.getElementById('filter-status-select').addEventListener('change', renderRecordsList);
+        document.getElementById('filter-category-select').addEventListener('change', renderRecordsList);
+        document.getElementById('filter-all-months').addEventListener('change', renderRecordsList);
+        document.getElementById('analytics-range-select').addEventListener('change', updateAnalyticsTab);
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                ['entry-modal', 'detail-modal', 'goal-modal', 'tax-modal', 'categories-modal', 'recurring-modal', 'confirm-modal']
+                    .forEach(closeModal);
+            }
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadAll();
+            applyTheme();
+            checkPinOnBoot();
+            switchTab('dashboard');
+        });
+    </script>
+</body>
+</html>
